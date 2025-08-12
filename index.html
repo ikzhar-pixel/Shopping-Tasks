@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Shopping & Tasks</title>
+<link rel="shortcut icon" href="Icon.png" type="image/png">
+<style>
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+  }
+  :root {
+    --bg: #f0f4f8;
+    --card: #fff;
+    --text: #222;
+    --muted: #555;
+    --accent: #2563eb;
+    --accent-hover: #1e4db7;
+    --shadow: rgba(0,0,0,0.1);
+    --close-btn-color: #777; /* сірий колір для кнопок закриття */
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.3s, color 0.3s, opacity 0.3s;
+    overflow: hidden;
+  }
+  body.dark {
+    --bg: #121a2a;
+    --card: #1b2438;
+    --text: #e3e8f0;
+    --muted: #a0aec0;
+    --accent: #60a5fa;
+    --accent-hover: #3b82f6;
+    --shadow: rgba(0,0,0,0.7);
+    --close-btn-color: #aaa;
+  }
+  header {
+    background: var(--card);
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 5px var(--shadow);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  #sidebarToggle {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    font-weight: 700;
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+  }
+  #sidebarToggle:hover {
+    background: var(--accent-hover);
+  }
+  .header-actions button {
+    background: transparent;
+    border: 1.5px solid var(--accent);
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--accent);
+    font-weight: 600;
+    user-select: none;
+    margin-left: 10px;
+    transition: background 0.2s, color 0.2s;
+  }
+  .header-actions button:hover {
+    background: var(--accent);
+    color: white;
+  }
+  #container {
+    display: flex;
+    min-height: calc(100vh - 52px);
+  }
+  #sidebar {
+    position: fixed;
+    top: 72px; /* трохи нижче header */
+    left: 20px;
+    width: 220px;
+    background: var(--card);
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    z-index: 110;
+  }
+  #sidebar.hidden {
+    transform: translateX(-260px);
+    pointer-events: none;
+    opacity: 0;
+  }
+  #sidebar h3 {
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  #sidebar ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #sidebar li {
+    padding: 10px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text);
+    user-select: none;
+    transition: background 0.2s, color 0.2s;
+  }
+  #sidebar li:hover {
+    background: var(--accent);
+    color: white;
+  }
+  main {
+    flex: 1;
+    padding: 24px 32px;
+    background: var(--bg);
+  }
+  .card {
+    background: var(--card);
+    padding: 24px 28px;
+    border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.07);
+    max-width: 700px;
+    margin: auto;
+    display: none; /* сховаємо всі по замовчуванню */
+    flex-direction: column;
+  }
+  .card.active {
+    display: flex; /* показуємо активну з анімацією */
+  }
+  h1,h2,h3 {
+    margin-bottom: 16px;
+    color: var(--accent);
+  }
+  p {
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  button.btn-primary {
+    background: var(--accent);
+    border: none;
+    color: white;
+    padding: 10px 18px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: background 0.3s;
+  }
+  button.btn-primary:hover {
+    background: var(--accent-hover);
+  }
+  .list-item {
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 1.5px solid transparent;
+    margin-bottom: 12px;
+    user-select: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background-color 0.3s, border-color 0.3s;
+  }
+  .list-item:hover {
+    background: var(--accent);
+    border-color: var(--accent-hover);
+    color: white;
+  }
+  .list-item span {
+    flex: 1;
+  }
+  .delete-btn {
+    background: transparent;
+    border: none;
+    color: white;
+    font-weight: 900;
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 0 8px;
+    transition: color 0.6s;
+  }
+  .delete-btn:hover {
+    color: rgb(175, 175, 175);
+  }
+  input[type=text], input[type=date] {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(15, 23, 36, 0.15);
+    font-size: 1rem;
+    transition: border-color 0.3s;
+  }
+  input[type=text]:focus, input[type=date]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .controls-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .controls-row > * {
+    flex: 1;
+  }
+
+  /* Overlay styles */
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3,7,18,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 120;
+    padding: 20px;
+  }
+  #overlay.show {
+    display: flex;
+  }
+  .overlay-inner {
+    background: var(--card);
+    width: 100%;
+    max-width: 700px;
+    border-radius: 16px;
+    padding: 24px 32px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .close-btn {
+    position: absolute;
+    top: 16px;
+    right: 24px;
+    background: transparent;
+    border: none;
+    color: var(--close-btn-color);
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 0.3s;
+    user-select: none;
+  }
+  .close-btn:hover {
+    color: var(--accent);
+  }
+
+  /* Анімація появи секцій */
+  @keyframes fadeSlideIn {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .card.show {
+    display: flex !important;
+    animation: fadeSlideIn 0.3s ease forwards;
+  }
+
+  .fade-out {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.fade-in {
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+  @media (max-width: 720px) {
+    #container {
+      flex-direction: column;
+    }
+    #sidebar {
+      top: 52px;
+      left: 12px;
+      width: 200px;
+    }
+    main {
+      padding: 20px 12px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button id="sidebarToggle">☰</button>
+  <div class="header-actions">
+    <button id="langToggle">EN/UA</button>
+    <button id="themeToggle">Theme</button>
+  </div>
+</header>
+
+<div id="container">
+  <aside id="sidebar">
+    <h3 id="categoriesTitle">Categories</h3>
+    <ul>
+      <li data-category="home">🏠 Home</li>
+      <li data-category="tasks">📝 Tasks</li>
+      <li data-category="products">🛒 Products</li>
+      <li data-category="calendar">📅 Calendar</li>
+    </ul>
+  </aside>
+
+  <main id="mainContent">
+    <div class="card active show" id="homeContent">
+      <h2 id="homeWelcome">Welcome!</h2>
+      <p id="homeDesc">Choose a category from the sidebar. You can add tasks and products, switch theme and language. Data is saved locally.</p>
+    </div>
+    <div class="card" id="tasksContent">
+      <!-- Контент задач динамічно генеруватиметься -->
+    </div>
+    <div class="card" id="productsContent">
+      <!-- Контент продуктів динамічно генеруватиметься -->
+    </div>
+    <div class="card" id="calendarContent">
+      <!-- Контент календаря динамічно генеруватиметься -->
+    </div>
+  </main>
+</div>
+
+<div id="overlay">
+  <div class="overlay-inner" id="overlayInner">
+    <button class="close-btn" id="overlayCloseBtn">✖</button>
+    <div id="overlayContent"></div>
+  </div>
+</div>
+
+<script>
+  // Constants and initial state
+  const LS_TASKS = 'todo_tasks_v2';
+  const LS_PRODUCTS = 'todo_products_v2';
+  const LS_LANG = 'lang_v2';
+  const LS_THEME = 'theme_v2';
+
+  let tasks = JSON.parse(localStorage.getItem(LS_TASKS) || '[]');
+  let products = JSON.parse(localStorage.getItem(LS_PRODUCTS) || '[]');
+  let currentLang = localStorage.getItem(LS_LANG) || 'en';
+
+  const L = {
+    en: {
+      categoriesTitle: 'Categories',
+      homeWelcome: 'Welcome!',
+      homeDesc: 'Choose a category from the sidebar. You can add tasks and products, switch theme and language. Data is saved locally.',
+      tasksTitle: "Today's Tasks",
+      productsTitle: 'Shopping List',
+      calendarTitle: 'Calendar',
+      addTaskPlaceholder: 'New task...',
+      addProductName: 'Product name',
+      addEventName: 'Event name',
+      addEventDate: 'Event date',
+      addBtn: 'Add',
+      noEvents: 'No events yet',
+      close: 'Close',
+      alertTaskEmpty: 'Task cannot be empty!',
+      alertProductEmpty: 'Product name cannot be empty!',
+      alertEventRequired: 'Both event name and date are required!',
+    },
+    uk: {
+      categoriesTitle: 'Категорії',
+      homeWelcome: 'Вітаємо!',
+      homeDesc: 'Обирай категорію зліва. Можеш додавати задачі та продукти, змінювати тему та мову. Дані зберігаються локально.',
+      tasksTitle: 'Задачі на сьогодні',
+      productsTitle: 'Список покупок',
+      calendarTitle: 'Календар',
+      addTaskPlaceholder: 'Нова задача...',
+      addProductName: "Назва продукту",
+      addEventName: "Назва події",
+      addEventDate: "Дата події",
+      addBtn: 'Додати',
+      noEvents: 'Подій немає',
+      close: 'Закрити',
+      alertTaskEmpty: 'Задача не може бути пустою!',
+      alertProductEmpty: 'Назва продукту не може бути пустою!',
+      alertEventRequired: 'Потрібно вказати назву і дату події!',
+    }
+  };
+
+  // Helper
+  function genId() {
+    return 'id_' + Math.random().toString(36).slice(2, 10);
+  }
+  function escapeHtml(text) {
+    return text.replace(/[&<>"']/g, function(m) {
+      return {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'": '&#39;'}[m];
+    });
+  }
+
+  // DOM refs
+  const sidebar = document.getElementById('sidebar');
+  const sidebarToggle = document.getElementById('sidebarToggle');
+  const mainContent = document.getElementById('mainContent');
+  const overlay = document.getElementById('overlay');
+  const overlayInner = document.getElementById('overlayInner');
+  const overlayCloseBtn = document.getElementById('overlayCloseBtn');
+  const overlayContent = document.getElementById('overlayContent');
+
+  // Language & Theme
+  function updateLangUI() {
+    const langSet = L[currentLang];
+    document.getElementById('categoriesTitle').textContent = langSet.categoriesTitle;
+    document.getElementById('homeWelcome').textContent = langSet.homeWelcome;
+    document.getElementById('homeDesc').textContent = langSet.homeDesc;
+  }
+  function toggleLang() {
+    currentLang = currentLang === 'en' ? 'uk' : 'en';
+    localStorage.setItem(LS_LANG, currentLang);
+    updateLangUI();
+  }
+  document.getElementById('langToggle').onclick = toggleLang;
+  updateLangUI();
+
+  // Theme toggle
+  function toggleTheme() {
+    document.body.classList.toggle('dark');
+    localStorage.setItem(LS_THEME, document.body.classList.contains('dark') ? 'dark' : 'light');
+  }
+  document.getElementById('themeToggle').onclick = toggleTheme;
+  if(localStorage.getItem(LS_THEME) === 'dark') {
+    document.body.classList.add('dark');
+  }
+
+  // Sidebar toggle
+  sidebarToggle.onclick = () => {
+    sidebar.classList.toggle('hidden');
+  };
+
+  // Функція для плавного показу секції
+  function showSection(name) {
+    const sections = {
+      home: document.getElementById('homeContent'),
+      tasks: document.getElementById('tasksContent'),
+      products: document.getElementById('productsContent'),
+      calendar: document.getElementById('calendarContent'),
+    };
+    // Приховуємо всі
+    Object.values(sections).forEach(sec => {
+      sec.classList.remove('active', 'show');
+      // щоб знову могла спрацювати анімація
+      void sec.offsetWidth; 
+      sec.style.display = 'none';
+    });
+    // Показуємо вибрану
+    const sec = sections[name];
+    if(!sec) return;
+    sec.style.display = 'flex';
+    sec.classList.add('active');
+    // Анімація появи через клас
+    setTimeout(() => {
+      sec.classList.add('show');
+    }, 10);
+  }
+
+  // SHOW HOME (статичний контент)
+  function showHome() {
+    showSection('home');
+  }
+
+  // TASKS VIEW
+  function showTasks() {
+    showSection('tasks');
+    const langSet = L[currentLang];
+    const div = document.getElementById('tasksContent');
+    div.innerHTML = `
+      <h2>${langSet.tasksTitle}</h2>
+      <div class="controls-row">
+        <input type="text" id="taskInput" placeholder="${langSet.addTaskPlaceholder}" />
+        <button class="btn-primary" id="addTaskBtn">${langSet.addBtn}</button>
+      </div>
+      <div id="taskList" style="margin-top:16px;"></div>
+    `;
+    const taskInput = document.getElementById('taskInput');
+    const addTaskBtn = document.getElementById('addTaskBtn');
+    const taskList = document.getElementById('taskList');
+
+    function renderTasks() {
+      taskList.innerHTML = '';
+      if(tasks.length === 0) {
+        taskList.innerHTML = `<p style="color:var(--muted); font-style:italic;">No tasks added</p>`;
+        return;
+      }
+      tasks.forEach(task => {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        item.innerHTML = `
+          <span>${escapeHtml(task.text)}</span>
+          <button class="delete-btn" data-id="${task.id}">✖</button>
+        `;
+        taskList.appendChild(item);
+      });
+    }
+    renderTasks();
+
+    addTaskBtn.onclick = () => {
+      const val = taskInput.value.trim();
+      if(!val) {
+        alert(langSet.alertTaskEmpty);
+        return;
+      }
+      tasks.push({id: genId(), text: val});
+      localStorage.setItem(LS_TASKS, JSON.stringify(tasks));
+      taskInput.value = '';
+      renderTasks();
+    };
+    taskList.onclick = (e) => {
+      if(e.target.classList.contains('delete-btn')) {
+        const id = e.target.dataset.id;
+        tasks = tasks.filter(t => t.id !== id);
+        localStorage.setItem(LS_TASKS, JSON.stringify(tasks));
+        renderTasks();
+      }
+    };
+  }
+
+  // PRODUCTS VIEW
+  function showProducts() {
+    showSection('products');
+    const langSet = L[currentLang];
+    const div = document.getElementById('productsContent');
+    div.innerHTML = `
+      <h2>${langSet.productsTitle}</h2>
+      <div class="controls-row">
+        <input type="text" id="productNameInput" placeholder="${langSet.addProductName}" />
+        <button class="btn-primary" id="addProductBtn">${langSet.addBtn}</button>
+      </div>
+      <div id="productList" style="margin-top:16px;"></div>
+    `;
+    const productNameInput = document.getElementById('productNameInput');
+    const addProductBtn = document.getElementById('addProductBtn');
+    const productList = document.getElementById('productList');
+
+    function renderProducts() {
+      productList.innerHTML = '';
+      if(products.length === 0) {
+        productList.innerHTML = `<p style="color:var(--muted); font-style:italic;">No products added</p>`;
+        return;
+      }
+      products.forEach(product => {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        item.innerHTML = `
+          <span>${escapeHtml(product.name)}</span>
+          <button class="delete-btn" data-id="${product.id}">✖</button>
+        `;
+        productList.appendChild(item);
+      });
+    }
+    renderProducts();
+
+    addProductBtn.onclick = () => {
+      const val = productNameInput.value.trim();
+      if(!val) {
+        alert(langSet.alertProductEmpty);
+        return;
+      }
+      products.push({id: genId(), name: val});
+      localStorage.setItem(LS_PRODUCTS, JSON.stringify(products));
+      productNameInput.value = '';
+      renderProducts();
+    };
+    productList.onclick = (e) => {
+      if(e.target.classList.contains('delete-btn')) {
+        const id = e.target.dataset.id;
+        products = products.filter(p => p.id !== id);
+        localStorage.setItem(LS_PRODUCTS, JSON.stringify(products));
+        renderProducts();
+      }
+    };
+  }
+
+  // CALENDAR VIEW
+  function showCalendar() {
+    showSection('calendar');
+    const langSet = L[currentLang];
+    const div = document.getElementById('calendarContent');
+    div.innerHTML = `
+      <h2>${langSet.calendarTitle}</h2>
+      <div class="controls-row">
+        <input type="text" id="eventNameInput" placeholder="${langSet.addEventName}" />
+        <input type="date" id="eventDateInput" />
+        <button class="btn-primary" id="addEventBtn">${langSet.addBtn}</button>
+      </div>
+      <div id="eventList" style="margin-top:16px;"></div>
+    `;
+
+    let events = JSON.parse(localStorage.getItem('todo_events_v2') || '[]');
+
+    const eventNameInput = document.getElementById('eventNameInput');
+    const eventDateInput = document.getElementById('eventDateInput');
+    const addEventBtn = document.getElementById('addEventBtn');
+    const eventList = document.getElementById('eventList');
+
+    function renderEvents() {
+      eventList.innerHTML = '';
+      if(events.length === 0) {
+        eventList.innerHTML = `<p style="color:var(--muted); font-style:italic;">${langSet.noEvents}</p>`;
+        return;
+      }
+      events.forEach(ev => {
+        const item = document.createElement('div');
+        item.className = 'list-item';
+        item.innerHTML = `
+          <span>${escapeHtml(ev.name)} — <em>${ev.date}</em></span>
+          <button class="delete-btn" data-id="${ev.id}">✖</button>
+        `;
+        eventList.appendChild(item);
+      });
+    }
+    renderEvents();
+
+    addEventBtn.onclick = () => {
+      const name = eventNameInput.value.trim();
+      const date = eventDateInput.value;
+      if(!name || !date) {
+        alert(langSet.alertEventRequired);
+        return;
+      }
+      events.push({id: genId(), name, date});
+      localStorage.setItem('todo_events_v2', JSON.stringify(events));
+      eventNameInput.value = '';
+      eventDateInput.value = '';
+      renderEvents();
+    };
+
+    eventList.onclick = (e) => {
+      if(e.target.classList.contains('delete-btn')) {
+        const id = e.target.dataset.id;
+        events = events.filter(ev => ev.id !== id);
+        localStorage.setItem('todo_events_v2', JSON.stringify(events));
+        renderEvents();
+      }
+    };
+  }
+
+  // Click on sidebar items - change main content & hide sidebar on mobile
+  sidebar.querySelectorAll('li').forEach(li => {
+    li.onclick = () => {
+      const cat = li.dataset.category;
+      // Show appropriate view with animation
+      if(cat === 'home') showHome();
+      else if(cat === 'home') showHome();
+      else if(cat === 'tasks') showTasks();
+      else if(cat === 'products') showProducts();
+      else if(cat === 'calendar') showCalendar();
+
+      // Hide sidebar on small screens automatically
+      if(window.innerWidth < 720) {
+        sidebar.classList.add('hidden');
+      }
+    };
+  });
+
+  // Show home on load
+  showHome();
+
+  // Overlay close button
+  overlayCloseBtn.onclick = () => {
+    overlay.classList.remove('show');
+    overlayContent.innerHTML = '';
+  };
+
+document.addEventListener('click', (e) => {
+  const sidebarIsOpen = !sidebar.classList.contains('hidden');
+  if (!sidebarIsOpen) return;
+
+  // Якщо клік не по сайдбару і не по кнопці — ховаємо сайдбар
+  if (!sidebar.contains(e.target) && e.target !== sidebarToggle) {
+    sidebar.classList.add('hidden');
+  }
+});
+
+</script>
+
+</body>
+</html>
